@@ -1,22 +1,39 @@
 # Found Silent design
 
-Decided 2026-12-27: Found Silent is not a separate tool. It becomes a report mode of emptyproof, `emptyproof --silences`, designed in [found-empty/emptyproof#974](https://github.com/found-empty/emptyproof/issues/974).
+Status: for review. Nothing here is built yet.
 
-## Why
+## Decided (2026-12-27)
 
-emptyproof already collects most of what Found Silent was to count:
+- **A tool of its own, on emptyproof's engine.** Found Silent is its own package and command, `found-silent`, with its own name and README. It depends on emptyproof and calls its public API ([found-empty/emptyproof#975](https://github.com/found-empty/emptyproof/issues/975)). It doesn't keep a copy of emptyproof's readers.
+- **Either way in, the same answers.** `found-silent report` and `emptyproof --silences` call the same function, `emptyproof.api.silences` ([found-empty/emptyproof#974](https://github.com/found-empty/emptyproof/issues/974)). Each can do everything the other can, and a test in this repository checks that their outputs match.
+- **No lizard.** The README's "built on lizard" had no basis: emptyproof does its own comment and string splitting.
 
-- inline suppressions (blanket or naming rules, with or without a reason) for about 15 tools;
+## Why on emptyproof
+
+emptyproof already collects most of what Found Silent counts:
+
+- inline suppressions, blanket or naming rules, with or without a reason, for about 15 tools;
 - rules turned off in tool configuration;
 - compiler warnings turned off in build files and on command lines;
 - CI steps whose failure cannot fail the pipeline.
 
-Its markers are data files, and its own comment and string splitter keeps a marker inside a string literal from counting.
+The biggest silences are in configuration: one `-bugprone-*` in `.clang-tidy`, or one `ignore = ["ALL"]`, outweighs every inline marker. Finding them, and the files and lines they reach, needs emptyproof's readers of build files, tool settings and CI workflows across every ecosystem. One engine keeps the two tools from drifting apart.
 
-The biggest silences are in configuration: one `-bugprone-*` in `.clang-tidy`, or one `ignore = ["ALL"]`, outweighs every inline marker. Finding them, and the files and lines they reach, takes emptyproof's readers of build files, tool settings and CI workflows across every ecosystem. A separate tool would need a copy of those readers, or emptyproof's whole fact layer, so one fact database it is.
+## Proposed (**to review**)
 
-The README's "built on lizard" had no basis: emptyproof does its own comment splitting.
+### Commands
 
-## What carries over
+- `found-silent report [PATH]`: every silence, configuration-level first, with what each reaches. It takes `--format text|json|markdown|html`, and `--exclude`, `--auxiliary` and `--primary` as emptyproof does.
+- `found-silent check [PATH] --baseline FILE`: the ratchet. It fails when a count in any category rises; `--update` lowers the baseline when counts fall, and never raises it.
 
-The README's categories, the "blanket or specific" and "explained or bare" signals, expected failures reported as signals rather than verdicts, and environment-dependent skips. All of them are in #974 or listed there as later readers.
+### What this repository holds
+
+The command-line front end, the README and docs, and tests of the front end. Every silence reader, marker table and category lives in emptyproof, so a new marker or language is a pull request there, and both tools gain it.
+
+### Versions
+
+Found Silent pins a major version of emptyproof's API (`emptyproof>=1,<2`), and is released when emptyproof's silences change.
+
+### The README
+
+Its categories, the "blanket or specific" and "explained or bare" signals, expected failures reported as signals rather than verdicts, and environment-dependent skips all stay. #974 lists which of them emptyproof reads already and which need new readers.
