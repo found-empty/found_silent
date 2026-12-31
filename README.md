@@ -6,7 +6,7 @@ Found Silent finds the suppressions, disabled warnings, skipped tests and ignore
 
 Part of [Found Empty](https://found-empty.com), a family of tools that check whether a project's safety gates actually do anything.
 
-> **Status: design stage.** Nothing here is released yet. This README describes what the tool will do; commands and output below are illustrative. Feedback on the design is very welcome in the issues.
+> **Status: setup only.** The project's packaging, tests and CI exist; the `found-silent` command has no subcommand yet, and nothing is released. This README describes what the tool will do, per the [design](docs/design.md); commands and output below are illustrative. Feedback on the design is very welcome in the issues.
 
 ## Why
 
@@ -75,19 +75,19 @@ Config-level silences (affect many files at once):
 ```sh
 pip install found-silent
 
-found-silent report                 # everything, grouped by category
-found-silent report --by-function   # silences per function, beside complexity
-found-silent check                  # CI mode: fail if any count rises above the baseline
+found-silent report   # every silence, configuration first, with what each reaches
+found-silent check    # CI mode: fail if any count rises above the baseline
 ```
 
 `check` is a ratchet: when a count falls, the baseline falls with it, so progress is locked in.
 
 ## Design
 
-- **Markers are data.** Each ecosystem's markers live in a data file, so adding a language or a tool is a small pull request, not new code.
-- **Comments are understood, not grepped.** Built on [lizard](https://github.com/terryyin/lizard), which separates comments from code and knows function boundaries in many languages without needing a build. A `NOLINT` inside a string literal is not a suppression.
+- **Built on emptyproof.** Found Silent calls [emptyproof](https://github.com/found-empty/emptyproof)'s public API and keeps no readers of its own: `found-silent report` and `emptyproof --silences` give the same answers.
+- **Markers are data, in emptyproof.** Each ecosystem's markers live in emptyproof's data files, so adding a language or a tool is a small pull request there, and both tools gain it.
+- **Comments are understood, not grepped.** emptyproof separates comments and strings from code in each language without needing a build. A `NOLINT` inside a string literal is not a suppression.
 - **Configuration is read too.** Build files, linter configs, baseline files and CI workflows have their own readers, because that's where the biggest silences live.
-- **No exemptions for itself.** lizard's own `#lizard forgives` comments and whitelist are counted like anything else.
+- **No exemptions for itself.** The silences in Found Silent's own code and configuration are counted like anything else.
 - **Counting, not judging dead suppressions.** Where a tool can already find suppressions that no longer suppress anything (Ruff's `RUF100`, ESLint's `--report-unused-disable-directives`, Rust's `#[expect]`, golangci-lint's `nolintlint`), Found Silent reports whether that option is switched on.
 
 ## The Found Empty family
