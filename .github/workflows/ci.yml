@@ -1,0 +1,285 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          requirements: ruff
+
+      - name: Lint
+        run: ruff check --output-format=github .
+
+      - name: Check the formatting
+        run: ruff format --check --diff .
+
+  typing:
+    name: typing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          requirements: typing
+
+      - name: Type check strictly
+        run: mypy
+
+  test:
+    name: tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          python-version: ${{ matrix.python }}
+          requirements: test
+
+      - name: Test
+        run: python -X dev -W error -m pytest -n auto --timeout=300
+
+      # The package as a user installs it.
+      - name: Run the installed command
+        run: |
+          python -m pip install .
+          cd "$RUNNER_TEMP"
+          found-silent --version | grep -E '^found-silent [0-9]+\.[0-9]+\.[0-9]+$'
+
+  coverage:
+    name: coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          requirements: test
+
+      - name: Measure line and branch coverage
+        run: |
+          python -X dev -W error -m coverage run -m pytest --timeout=300
+          python -m coverage report
+
+  mutation-testing:
+    name: mutation testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          requirements: mutation
+
+      # Every mutant, not only the changed functions': the package is small. mutmut exits 0 whatever survives.
+      - name: Mutate
+        run: |
+          mutmut run
+          mutmut results
+          test -z "$(mutmut results)"
+
+  test-macos:
+    name: tests (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          requirements: test
+
+      - name: Test
+        run: python -X dev -W error -m pytest -n auto --timeout=300
+
+  fuzzing:
+    name: fuzzing
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          requirements: fuzz
+
+      - name: Fuzz for a minute, from the inputs the repository keeps
+        run: python fuzz/fuzz_cli.py fuzz/corpus -max_total_time=60 -timeout=25 -rss_limit_mb=2048
+
+  configuration:
+    name: configuration files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          requirements: schemas
+
+      - name: Check the syntax and the schemas
+        run: |
+          taplo check pyproject.toml
+          validate-pyproject pyproject.toml
+          check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml
+
+  function-limits:
+    name: function limits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          requirements: lizard
+
+      - name: Limit function length
+        run: lizard --length 30 --warnings_only found_silent tests fuzz
+
+  copy-paste-detection:
+    name: copy-paste detection
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "lts/*"
+
+      # Pinned by hand: Dependabot does not update versions given to npx.
+      - name: Detect duplicated code
+        run: npx --yes jscpd@4.3.0
+
+  documentation:
+    name: documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
+
+  ci-lint:
+    name: ci lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          requirements: ci-lint
+
+      # actionlint checks run: scripts with the runner's shellcheck.
+      - name: Lint the workflows
+        run: actionlint
+
+      - name: Audit the workflows for security problems
+        run: zizmor --format=github .github
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  dependency-audit:
+    name: dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-python-deps
+        with:
+          requirements: audit
+
+      # The package has no dependencies yet; these are the tools CI installs.
+      - name: Audit the tools CI installs
+        run: |
+          requirements=()
+          for file in .github/requirements/*.txt; do requirements+=(-r "$file"); done
+          pip-audit --progress-spinner off "${requirements[@]}"
+
+  secret-scanning:
+    name: secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The commits of a push or pull request are scanned, so their history is needed.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The action runs the latest TruffleHog image unless told which: pin it to the release's digest. Update it
+      # together with the action.
+      - name: Scan the new commits for secrets
+        # A tag's commits were scanned when they reached main; a tag push has no earlier commit to diff from.
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47 # v3.101.0
+        with:
+          version: 3.99.8@sha256:674b2f187620a19df77f44cf9a7d77efcc581a5662accef2f2739cbb46ba4a3a
+          extra_args: --results=verified,unknown
+
+  emptyproof:
+    name: emptyproof
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: found-empty/emptyproof
+          ref: main
+          path: emptyproof
+
+      - uses: ./.github/actions/setup-python-deps
+
+      - name: Install emptyproof
+        run: python -m pip install ./emptyproof
+
+      - name: Check this project's practices
+        run: emptyproof --strict --exclude emptyproof .

@@ -1,0 +1,2 @@
+# ruff, for lint and formatting.
+ruff==0.17.8

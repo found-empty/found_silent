@@ -1,0 +1,4 @@
+# Mutation testing, with the pytest it runs the tests under.
+mutmut==3.10.0
+pytest==9.2.0
+pytest-timeout==2.4.0
