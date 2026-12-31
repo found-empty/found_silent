@@ -140,7 +140,7 @@ jobs:
           requirements: fuzz
 
       - name: Fuzz for a minute, from the inputs the repository keeps
-        run: python fuzz/fuzz_cli.py fuzz/corpus -max_total_time=60 -timeout=25 -rss_limit_mb=2048
+        run: python fuzz/fuzz_cli.py "$RUNNER_TEMP" fuzz/corpus -max_total_time=60 -timeout=25 -rss_limit_mb=2048
 
   configuration:
     name: configuration files

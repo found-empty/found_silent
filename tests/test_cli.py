@@ -8,7 +8,14 @@ import sys
 import pytest
 
 import found_silent
-from found_silent.cli import main
+from found_silent.cli import DESIGN, main
+
+
+@pytest.fixture(autouse=True)
+def _plain_help(monkeypatch: pytest.MonkeyPatch) -> None:
+    """argparse colours its help (Python 3.14) and wraps it by what the environment says."""
+    monkeypatch.setenv("PYTHON_COLORS", "0")
+    monkeypatch.setenv("COLUMNS", "200")
 
 
 def test_the_version_is_the_package_s(capsys: pytest.CaptureFixture[str]) -> None:
@@ -23,7 +30,7 @@ def test_with_no_command_yet_it_shows_its_usage_and_where_the_design_is(capsys: 
     shown = capsys.readouterr().out
     assert shown.startswith("usage: found-silent [-h] [--version]\n")
     assert "\n\nCount every way a codebase silences its own checks.\n\n" in shown
-    assert shown.endswith("\n\nNothing is built yet: the design is in docs/design.md.\n")
+    assert shown.endswith(f"\n\nNothing is built yet. The design: {DESIGN}\n")
 
 
 def test_an_unknown_argument_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
