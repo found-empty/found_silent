@@ -1,6 +1,6 @@
 """Fuzzes the command with arguments from outside, one to a line.
 
-Run: python fuzz/fuzz_cli.py fuzz/corpus -max_total_time=60"""
+Run: python fuzz/fuzz_cli.py "$(mktemp -d)" fuzz/corpus -max_total_time=60 (new inputs go to the first folder)"""
 
 import contextlib
 import io
