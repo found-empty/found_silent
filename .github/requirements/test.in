@@ -1,0 +1,5 @@
+# Runs the tests, one worker per core, and fails one that never ends.
+pytest==9.2.0
+pytest-xdist==3.9.0
+pytest-timeout==2.4.0
+coverage==7.18.0

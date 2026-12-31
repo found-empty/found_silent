@@ -1,0 +1,3 @@
+# mypy, and the pytest whose types it reads.
+mypy==2.5.0
+pytest==9.2.0

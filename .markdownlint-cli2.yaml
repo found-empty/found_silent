@@ -1,0 +1,6 @@
+# markdownlint (markdownlint-cli2) lints the documentation's Markdown in CI: a paragraph is one line, not wrapped.
+config:
+  MD013: false
+globs:
+  - "*.md"
+  - "docs/**/*.md"

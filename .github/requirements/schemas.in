@@ -1,0 +1,4 @@
+# What checks the configuration files: their syntax, and their schemas.
+check-jsonschema==0.40.0
+taplo==0.9.3
+validate-pyproject==0.27
