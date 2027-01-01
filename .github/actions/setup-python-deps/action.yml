@@ -9,6 +9,10 @@ inputs:
   requirements:
     description: The names of the requirements files to install, separated by spaces; none when empty.
     default: ""
+  package:
+    description: >-
+      "true" to install the package too, in place, with what it depends on (emptyproof): for a job that imports it.
+    default: "false"
 runs:
   using: composite
   steps:
@@ -25,3 +29,8 @@ runs:
         files=()
         for name in $REQUIREMENTS; do files+=(-r ".github/requirements/$name.txt"); done
         python -m pip install --require-hashes "${files[@]}"
+
+    - name: Install the package and what it depends on
+      if: inputs.package == 'true'
+      shell: bash
+      run: python -m pip install --editable .

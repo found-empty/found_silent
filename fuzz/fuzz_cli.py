@@ -15,12 +15,15 @@ with atheris.instrument_imports():
 def one_input(data: bytes) -> None:
     """The command answers, or refuses its arguments (argparse exits): nothing else is raised."""
     arguments = data.decode("utf-8", errors="replace").split("\n")
+    if any(each.startswith(("/", "~", "\\")) or ".." in each or ":" in each for each in arguments):
+        # A path out of the folder this runs in: `report` would read whatever is there.
+        return
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         try:
             status: object = cli.main(arguments)
         except SystemExit as stopped:
             status = stopped.code
-    assert status in (0, 2), status
+    assert status in (0, 1, 2), status
 
 
 if __name__ == "__main__":

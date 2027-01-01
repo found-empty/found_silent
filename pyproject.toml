@@ -58,6 +58,11 @@ files = ["found_silent", "tests", "fuzz"]
 module = ["atheris"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# emptyproof is typed, but the pinned commit does not say so with a py.typed file.
+module = ["emptyproof.*"]
+follow_untyped_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
