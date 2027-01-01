@@ -42,6 +42,7 @@ jobs:
       - uses: ./.github/actions/setup-python-deps
         with:
           requirements: typing
+          package: true
 
       - name: Type check strictly
         run: mypy
@@ -62,6 +63,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           requirements: test
+          package: true
 
       - name: Test
         run: python -X dev -W error -m pytest -n auto --timeout=300
@@ -86,6 +88,7 @@ jobs:
       - uses: ./.github/actions/setup-python-deps
         with:
           requirements: test
+          package: true
 
       - name: Measure line and branch coverage
         run: |
@@ -104,6 +107,7 @@ jobs:
       - uses: ./.github/actions/setup-python-deps
         with:
           requirements: mutation
+          package: true
 
       # Every mutant, not only the changed functions': the package is small. mutmut exits 0 whatever survives.
       - name: Mutate
@@ -123,6 +127,7 @@ jobs:
       - uses: ./.github/actions/setup-python-deps
         with:
           requirements: test
+          package: true
 
       - name: Test
         run: python -X dev -W error -m pytest -n auto --timeout=300
@@ -140,6 +145,7 @@ jobs:
       - uses: ./.github/actions/setup-python-deps
         with:
           requirements: fuzz
+          package: true
 
       - name: Fuzz for a minute, from the inputs the repository keeps
         run: python fuzz/fuzz_cli.py "$RUNNER_TEMP" fuzz/corpus -max_total_time=60 -timeout=25 -rss_limit_mb=2048

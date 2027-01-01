@@ -6,7 +6,7 @@ Found Silent finds the suppressions, disabled warnings, skipped tests and ignore
 
 Part of [Found Empty](https://found-empty.com), a family of tools that check whether a project's safety gates actually do anything.
 
-> **Status: setup only.** The project's packaging, tests and CI exist; the `found-silent` command has no subcommand yet, and nothing is released. This README describes what the tool will do, per the [design](docs/design.md); commands and output below are illustrative. Feedback on the design is very welcome in the issues.
+> **Status: first command.** `found-silent report` works; `found-silent check`, the categories below and the signals are not built yet, and nothing is released. Where this README goes beyond `report`, it describes what the tool will do, per the [design](docs/design.md). Feedback on the design is very welcome in the issues.
 
 ## Why
 
@@ -50,33 +50,36 @@ The hardest silences to see are tests that skip themselves at run time. A real c
 
 Found Silent flags skips whose condition probes the machine, and records which program or package each one needs, so you (or [emptywatch](https://github.com/found-empty/emptywatch)) can check that something in CI actually provides it.
 
-## Example (illustrative)
+## Example
+
+A project of two Python files, one rule group switched off in `pyproject.toml`:
 
 ```text
 $ found-silent report
-Scanned 1,284 files (C++, Python, CMake, GitHub Actions)
+Silences: 5, reaching 42 of 49 lines
 
-category                     count   blanket   bare   per kloc
-lint silenced                  212        31    140       1.9
-compiler warning silenced       14         -      9          -
-test disabled                    6         -      4          -
-test skipped by environment     29         -      0          -
-expected failure                 3         -      2          -
-CI failure ignored               2         -      2          -
+Configuration (one line here silences many files):
+  pyproject.toml:7: ruff check D off everywhere (non-bug lint rules, no reason)
+    reaches 2 files, 42 lines: extra/b.py (1 line), src/a.py (41 lines)
 
-Config-level silences (affect many files at once):
-  CMakeLists.txt:41   -Wno-conversion            all targets
-  .clang-tidy:3       -bugprone-*                 whole project
-  ci.yml:58           continue-on-error: true    job "sanitizers"
+Inline:
+  flake8: 2 silences (1 of everything, 2 with no reason; 47.6 per thousand lines)
+    no reason (2: extra/b.py:1, src/a.py:1)
+  ruff check: 2 silences (1 of everything, 2 with no reason; 47.6 per thousand lines)
+    no reason (2: extra/b.py:1, src/a.py:1)
+
+Totals (a file's lines count once):
+  product: 5 silences reach 42 of 49 lines
 ```
 
-## Planned usage
+## Usage
 
 ```sh
-pip install found-silent
+pip install git+https://github.com/found-empty/found_silent
 
-found-silent report   # every silence, configuration first, with what each reaches
-found-silent check    # CI mode: fail if any count rises above the baseline
+found-silent report           # every silence, configuration first, with what each reaches
+found-silent report --format json   # or markdown, html
+found-silent check            # planned: fail if any count rises above the baseline
 ```
 
 `check` is a ratchet: when a count falls, the baseline falls with it, so progress is locked in.
