@@ -18,6 +18,9 @@ def one_input(data: bytes) -> None:
     if any(each.startswith(("/", "~", "\\")) or ".." in each or ":" in each for each in arguments):
         # A path out of the folder this runs in: `report` would read whatever is there.
         return
+    if any(each.startswith("--u") for each in arguments):
+        # `check --update`, however abbreviated, writes its baseline.
+        return
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         try:
             status: object = cli.main(arguments)
