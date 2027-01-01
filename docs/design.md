@@ -1,6 +1,6 @@
 # Found Silent design
 
-Status: `found-silent report` is built; the rest is for review.
+Status: `found-silent report` and `found-silent check` are built; the rest is for review.
 
 ## Decided (2026-12-27)
 
@@ -9,6 +9,11 @@ Status: `found-silent report` is built; the rest is for review.
 - **No lizard.** The README's "built on lizard" had no basis: emptyproof does its own comment and string splitting.
 - **emptyproof at one commit (2027-01-01).** Until emptyproof's first release, Found Silent pins one commit of its `main` branch by its full id, and moves the pin when emptyproof's silences change. PyPI takes no package with such a pin, so Found Silent's own first release waits for emptyproof's; from then it pins a version range of emptyproof's API. ([#5](https://github.com/found-empty/found_silent/issues/5))
 - **`found-silent report [PATH]` (built).** Every silence, configuration-level first, with what each reaches. It takes `--format text|json|markdown|html`, and `--exclude`, `--auxiliary` and `--primary` as emptyproof does. A project emptyproof could not read at all is an error (exit 1), never a project of no silences; what it could not read in part is listed under "Not read", and the exit status stays 0; a missing command is refused (exit 2). ([#3](https://github.com/found-empty/found_silent/issues/3))
+- **`found-silent check [PATH] --baseline FILE` (built, decided 2027-01-01).** The ratchet.
+  - The comparison lives in emptyproof's API ([found-empty/emptyproof#1033](https://github.com/found-empty/emptyproof/issues/1033)), so emptyproof can share it.
+  - One count per category (`inline`, `configuration`, `ci`) and tool. A rise in any one fails (exit 1), whatever fell elsewhere.
+  - The baseline is a small JSON file of those counts, with a format version. `--update` starts it, and lowers it where counts fell; it never raises a count.
+  - Where something was not read, a lower count is not known to be fewer: `check` fails unless `--allow-unknown`, and the baseline is not lowered.
 
 ## Why on emptyproof
 
@@ -22,10 +27,6 @@ emptyproof already collects most of what Found Silent counts:
 The biggest silences are in configuration: one `-bugprone-*` in `.clang-tidy`, or one `ignore = ["ALL"]`, outweighs every inline marker. Finding them, and the files and lines they reach, needs emptyproof's readers of build files, tool settings and CI workflows across every ecosystem. One engine keeps the two tools from drifting apart.
 
 ## Proposed (**to review**)
-
-### Commands
-
-- `found-silent check [PATH] --baseline FILE`: the ratchet. It fails when a count in any category rises; `--update` lowers the baseline when counts fall, and never raises it.
 
 ### What this repository holds
 

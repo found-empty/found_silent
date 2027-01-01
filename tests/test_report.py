@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 import io
 import sys
 from pathlib import Path
@@ -12,6 +11,7 @@ import pytest
 from emptyproof import api
 
 from found_silent.cli import main
+from tests.support import COULD_NOT_EXTRACT, fail_extraction
 
 FILES = {
     "pyproject.toml": '[project]\nname = "p"\nversion = "1"\n\n[tool.ruff.lint]\nselect = ["ALL"]\nignore = ["D"]\n',
@@ -106,15 +106,11 @@ def test_what_emptyproof_cannot_use_is_refused(
 def test_a_project_emptyproof_could_not_read_is_an_error_not_a_project_of_no_silences(
     project: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    failed = api.ExtractionError("structure", ValueError("boom"))
-    unread = dataclasses.replace(api.analyse(project), error=failed)
-    monkeypatch.setattr(api, "analyse", lambda path, **options: unread)
+    fail_extraction(monkeypatch, project)
     assert main(["report", str(project)]) == 1
     shown = capsys.readouterr()
     assert shown.out == ""
-    assert shown.err == (
-        "found-silent report: error: the facts could not be extracted: structure raised ValueError: boom\n"
-    )
+    assert shown.err == f"found-silent report: error: {COULD_NOT_EXTRACT}\n"
 
 
 def test_nothing_is_scored(project: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
@@ -166,4 +162,4 @@ def test_a_project_that_cannot_be_opened_is_an_error(
     assert main(["report", str(project)]) == 1
     shown = capsys.readouterr()
     assert shown.out == ""
-    assert shown.err == f"found-silent report: error: [Errno 13] Permission denied: '{project}'\n"
+    assert shown.err == f"found-silent report: error: [Errno 13] Permission denied: {str(project)!r}\n"

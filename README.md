@@ -6,7 +6,7 @@ Found Silent finds the suppressions, disabled warnings, skipped tests and ignore
 
 Part of [Found Empty](https://found-empty.com), a family of tools that check whether a project's safety gates actually do anything.
 
-> **Status: first command.** `found-silent report` works; `found-silent check`, the categories below and the signals are not built yet, and nothing is released. Where this README goes beyond `report`, it describes what the tool will do, per the [design](docs/design.md). Feedback on the design is very welcome in the issues.
+> **Status: first commands.** `found-silent report` and `found-silent check` work; the categories below and the signals are not built yet, and nothing is released. Where this README goes beyond them, it describes what the tool will do, per the [design](docs/design.md). Feedback on the design is very welcome in the issues.
 
 ## Why
 
@@ -79,10 +79,11 @@ pip install git+https://github.com/found-empty/found_silent
 
 found-silent report           # every silence, configuration first, with what each reaches
 found-silent report --format json   # or markdown, html
-found-silent check            # planned: fail if any count rises above the baseline
+found-silent check --baseline silences.json --update   # start the baseline, or lower it where counts fell
+found-silent check --baseline silences.json            # fail if any count rose above it
 ```
 
-`check` is a ratchet: when a count falls, the baseline falls with it, so progress is locked in.
+`check` is a ratchet: it counts silences by category and tool, and a rise in any one count fails. `--update` lowers the baseline where counts fell and never raises one, so progress is locked in. Where something could not be read, `check` fails unless `--allow-unknown`. To accept a rise, delete the baseline and start it again.
 
 ## Design
 
