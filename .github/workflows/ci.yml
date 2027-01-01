@@ -72,6 +72,8 @@ jobs:
           python -m pip install .
           cd "$RUNNER_TEMP"
           found-silent --version | grep -E '^found-silent [0-9]+\.[0-9]+\.[0-9]+$'
+          # Its dependency came with it, with the API that gives every silence.
+          python -c "from emptyproof.api import silences"
 
   coverage:
     name: coverage
@@ -234,7 +236,8 @@ jobs:
         with:
           requirements: audit
 
-      # The package has no dependencies yet; these are the tools CI installs.
+      # These are the tools CI installs. Not audited: emptyproof, the package's one dependency, pinned to a commit
+      # and on no index to audit against, and the two packages it needs in turn (PyYAML, pathspec).
       - name: Audit the tools CI installs
         run: |
           requirements=()
