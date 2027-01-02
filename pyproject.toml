@@ -22,7 +22,7 @@ classifiers = [
     "Topic :: Software Development :: Quality Assurance",
 ]
 # emptyproof has no release yet: one commit of its main branch, moved when its silences change (docs/design.md).
-dependencies = ["emptyproof @ git+https://github.com/found-empty/emptyproof@c1a7a98f028973f30e0d89225be67ae4069561ec"]
+dependencies = ["emptyproof @ git+https://github.com/found-empty/emptyproof@3bf93950486c9001d02460796f5bd1956351e110"]
 
 [project.urls]
 Homepage = "https://github.com/found-empty/found_silent"
@@ -57,11 +57,6 @@ files = ["found_silent", "tests", "fuzz"]
 # atheris ships no type information.
 module = ["atheris"]
 ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-# emptyproof is typed, but the pinned commit does not say so with a py.typed file.
-module = ["emptyproof.*"]
-follow_untyped_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
